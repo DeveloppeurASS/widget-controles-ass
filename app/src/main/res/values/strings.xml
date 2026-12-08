@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Widget Contrôles ASS</string>
+    <string name="widget_name">Contrôles</string>
+    <string name="widget_description">Procédures à faire, en retard et signalements du véhicule</string>
+</resources>
