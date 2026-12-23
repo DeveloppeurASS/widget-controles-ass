@@ -8,13 +8,15 @@ import android.content.Intent
 import android.os.Bundle
 
 /**
- * Widget « Contrôles ». Android le rafraîchit toutes les 30 minutes ; le
- * bouton ↻ le rafraîchit tout de suite.
+ * Widget « Contrôles ». Mis à jour toutes les 5 minutes environ (WidgetRefresh) ;
+ * le bouton ↻ le rafraîchit tout de suite.
  */
 class ControlsWidgetProvider : AppWidgetProvider() {
 
     companion object {
         const val ACTION_REFRESH = "fr.ambulancesanteservice.widget.REFRESH"
+        const val ACTION_TICK = "fr.ambulancesanteservice.widget.TICK"
+        const val ACTION_SOON = "fr.ambulancesanteservice.widget.SOON"
 
         /** Rafraîchit tous les widgets posés (après une connexion, par exemple). */
         fun refreshAll(context: Context) {
@@ -38,10 +40,22 @@ class ControlsWidgetProvider : AppWidgetProvider() {
             onUpdate(context, AppWidgetManager.getInstance(context), ids)
             return
         }
+        if (intent.action == ACTION_TICK || intent.action == ACTION_SOON) {
+            val manager = AppWidgetManager.getInstance(context)
+            val ids = manager.getAppWidgetIds(ComponentName(context, ControlsWidgetProvider::class.java))
+            if (ids.isEmpty()) WidgetRefresh.stop(context) else updateAll(context, manager, ids)
+            return
+        }
         super.onReceive(context, intent)
     }
 
+    /** Demande d'Android (pose, redémarrage, 30 min) ou bouton ↻ : relance aussi le minuteur. */
     override fun onUpdate(context: Context, manager: AppWidgetManager, appWidgetIds: IntArray) {
+        if (WidgetConfig.connection(context) != null) WidgetRefresh.start(context)
+        updateAll(context, manager, appWidgetIds)
+    }
+
+    private fun updateAll(context: Context, manager: AppWidgetManager, appWidgetIds: IntArray) {
         val connection = WidgetConfig.connection(context)
         if (connection == null) {
             for (id in appWidgetIds) {
@@ -72,6 +86,8 @@ class ControlsWidgetProvider : AppWidgetProvider() {
                 WidgetRenderer.message(context, manager, widgetId, "Widget déconnecté", result.message)
             }
             is ControlsApi.Result.Failure -> {
+                // Un seul nouvel essai rapide ; ensuite, le rythme normal.
+                if (WidgetConfig.state(context) == WidgetConfig.STATE_OK) WidgetRefresh.soon(context, WidgetRefresh.AFTER_FAILURE)
                 WidgetConfig.setState(context, result.message)
                 val cached = WidgetConfig.cache(context, widgetId)
                 if (cached != null) WidgetRenderer.render(context, manager, widgetId, cached, result.message)
@@ -86,6 +102,9 @@ class ControlsWidgetProvider : AppWidgetProvider() {
         if (cached != null) WidgetRenderer.render(context, manager, widgetId, cached, null)
         else onUpdate(context, manager, intArrayOf(widgetId))
     }
+
+    /** Dernier widget retiré : plus rien à mettre à jour. */
+    override fun onDisabled(context: Context) = WidgetRefresh.stop(context)
 
     override fun onDeleted(context: Context, appWidgetIds: IntArray) {
         for (id in appWidgetIds) WidgetConfig.forget(context, id)

@@ -18,8 +18,8 @@ android {
         minSdk = 26
         targetSdk = 35
         // Toujours au-dessus des versions 1.0.x (codes 1 à 99) : la mise à jour s'installe par-dessus.
-        versionCode = 100 + (System.getenv("WIDGET_VERSION_CODE") ?: "0").toInt()
-        versionName = System.getenv("WIDGET_VERSION_NAME") ?: "1.1"
+        versionCode = 101 + (System.getenv("WIDGET_VERSION_CODE") ?: "0").toInt()
+        versionName = System.getenv("WIDGET_VERSION_NAME") ?: "1.2"
     }
 
     signingConfigs {

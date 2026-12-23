@@ -4,6 +4,7 @@ App Android gratuite (hors Play Store) qui affiche sur l'écran d'accueil l'éta
 **Contrôles** du Portail Ambulance Santé & Service : procédures en retard et à
 faire, signalements ouverts, un bouton « Faire le contrôle » et,
 pour les ambulances, un bouton « Réappro » avec l’état de la demande du jour.
+Mis à jour environ toutes les 5 minutes, sans jamais réveiller l’appareil.
 
 - **Tablette / PDA** : uniquement le véhicule rattaché à l'appareil, en grand.
 - **Compte personnel** : tous les véhicules autorisés, les plus urgents d'abord.
