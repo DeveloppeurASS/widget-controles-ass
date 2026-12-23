@@ -20,7 +20,10 @@ class ControlsWidgetProvider : AppWidgetProvider() {
         fun refreshAll(context: Context) {
             val manager = AppWidgetManager.getInstance(context)
             val ids = manager.getAppWidgetIds(ComponentName(context, ControlsWidgetProvider::class.java))
-            if (ids.isEmpty()) return
+            if (ids.isNotEmpty()) refresh(context, ids)
+        }
+
+        fun refresh(context: Context, ids: IntArray) {
             context.sendBroadcast(
                 Intent(context, ControlsWidgetProvider::class.java)
                     .setAction(ACTION_REFRESH)
@@ -42,7 +45,7 @@ class ControlsWidgetProvider : AppWidgetProvider() {
         val connection = WidgetConfig.connection(context)
         if (connection == null) {
             for (id in appWidgetIds) {
-                WidgetRenderer.message(context, manager, id, "Widget non connecté", "Ouvre le Portail › Contrôles › Widget, puis « Connecter le widget Android ».")
+                WidgetRenderer.message(context, manager, id, "Widget non connecté", "Ouvre le Portail › Contrôles › Widget, puis suis les étapes.")
             }
             return
         }
@@ -61,11 +64,15 @@ class ControlsWidgetProvider : AppWidgetProvider() {
         when (val result = ControlsApi.fetch(connection, WidgetConfig.vehicle(context, widgetId))) {
             is ControlsApi.Result.Success -> {
                 WidgetConfig.setCache(context, widgetId, result.json)
+                WidgetConfig.setState(context, WidgetConfig.STATE_OK)
                 WidgetRenderer.render(context, manager, widgetId, result.json, null)
             }
-            is ControlsApi.Result.Disconnected ->
+            is ControlsApi.Result.Disconnected -> {
+                WidgetConfig.setState(context, result.message)
                 WidgetRenderer.message(context, manager, widgetId, "Widget déconnecté", result.message)
+            }
             is ControlsApi.Result.Failure -> {
+                WidgetConfig.setState(context, result.message)
                 val cached = WidgetConfig.cache(context, widgetId)
                 if (cached != null) WidgetRenderer.render(context, manager, widgetId, cached, result.message)
                 else WidgetRenderer.message(context, manager, widgetId, "Portail injoignable", result.message)

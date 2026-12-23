@@ -18,11 +18,15 @@ Dernière version :
 
 ## Installer
 
-1. Ouvrir l'APK sur l'appareil et autoriser l'installation depuis cette source.
-2. Portail › Contrôles › Widget écran d'accueil › « Connecter ce téléphone / cette
-   tablette » › « Connecter le widget Android ».
-3. Appui long sur l'écran d'accueil › Widgets › **Widget Contrôles ASS**.
-   Sur une tablette, l'agrandir pour voir toutes les procédures.
+Tout est guidé par le Portail : Contrôles › Widget écran d'accueil, ouvert sur
+l'appareil. Une étape à la fois : télécharger l'app, l'installer, « Connecter ».
+
+Dès la connexion, l'app demande à Android d'ajouter le widget : il suffit de
+toucher « Ajouter ». Si le lanceur de l'appareil ne sait pas le faire, elle
+explique le geste (appui long › Widgets › **Widget Contrôles ASS**). Elle affiche
+« C'est bon, ton widget fonctionne » quand les données sont bien arrivées.
+
+Sur une tablette, agrandir le widget pour voir toutes les procédures.
 
 ## Compilation
 

@@ -11,6 +11,8 @@ object WidgetConfig {
     private const val PREFS = "controls_widget"
     private const val KEY_ENDPOINT = "endpoint"
     private const val KEY_TOKEN = "token"
+    private const val KEY_STATE = "state"
+    const val STATE_OK = "ok"
 
     private val ENDPOINT = Regex("^https://[^\\s#]+/api/widget/controls$")
     private val TOKEN = Regex("^pw_[A-Za-z0-9_-]{43}$")
@@ -27,7 +29,18 @@ object WidgetConfig {
     }
 
     fun save(context: Context, connection: Connection) {
-        prefs(context).edit().putString(KEY_ENDPOINT, connection.endpoint).putString(KEY_TOKEN, connection.token).apply()
+        val prefs = prefs(context)
+        val edit = prefs.edit().putString(KEY_ENDPOINT, connection.endpoint).putString(KEY_TOKEN, connection.token).remove(KEY_STATE)
+        // Autre connexion : les données gardées de l'ancien compte ne valent plus.
+        prefs.all.keys.filter { it.startsWith("cache_") }.forEach { edit.remove(it) }
+        edit.apply()
+    }
+
+    /** Résultat de la dernière mise à jour d'un widget : vide (pas encore), STATE_OK ou un message d'erreur. */
+    fun state(context: Context): String = prefs(context).getString(KEY_STATE, "").orEmpty()
+
+    fun setState(context: Context, state: String) {
+        prefs(context).edit().putString(KEY_STATE, state).apply()
     }
 
     fun disconnect(context: Context) {
