@@ -68,7 +68,7 @@ object WidgetRenderer {
         val views = RemoteViews(context.packageName, R.layout.widget_controls)
         views.removeAllViews(R.id.rows)
         views.setOnClickPendingIntent(R.id.refresh, refreshIntent(context, widgetId))
-        views.setViewVisibility(R.id.action, View.GONE)
+        for (id in intArrayOf(R.id.action, R.id.actions, R.id.replenish, R.id.replenish_small, R.id.replenish_state)) views.setViewVisibility(id, View.GONE)
         views.setViewVisibility(R.id.subtitle, View.GONE)
         return views
     }
@@ -127,7 +127,12 @@ object WidgetRenderer {
 
         // Lignes disponibles : environ 26 dp par ligne sous l'en-tête et les compteurs.
         val reserved = if (single) 210 else 160
-        val maxRows = if (compact) 0 else ((size.height - reserved) / 26).coerceIn(0, 16)
+        // Réappro du jour : ambulances seulement (absent de la réponse pour les autres véhicules).
+        val replenishment = vehicle?.optJSONObject("replenishment")
+        val replenishmentState = replenishment?.optString("summary").orEmpty()
+        val bigButtons = single && !compact && size.height >= 260
+        val stateShown = bigButtons && replenishmentState.isNotBlank()
+        val maxRows = if (compact) 0 else ((size.height - reserved - if (stateShown) 22 else 0) / 26).coerceIn(0, 16)
 
         if (vehicle != null) {
             views.setTextViewText(R.id.title, vehicle.optString("label"))
@@ -139,7 +144,8 @@ object WidgetRenderer {
             if (!compact && procedures.length() == 0) {
                 views.addView(R.id.rows, row(context, null, "✓ Tout est à jour", "", OK, true).also { it.setTextColor(R.id.row_title, OK) })
             }
-            val shown = minOf(procedures.length(), maxRows)
+            // Liste trop longue : la dernière ligne sert à « + N autre(s) ».
+            val shown = if (procedures.length() > maxRows && maxRows > 1) maxRows - 1 else minOf(procedures.length(), maxRows)
             for (index in 0 until shown) {
                 val procedure = procedures.getJSONObject(index)
                 val late = procedure.optString("status") == "overdue"
@@ -152,13 +158,26 @@ object WidgetRenderer {
                     late,
                 ))
             }
-            if (procedures.length() > shown && maxRows > 0) {
+            if (procedures.length() > shown && maxRows > 1) {
                 views.addView(R.id.rows, row(context, null, "+ ${procedures.length() - shown} autre(s)", "", MUTED, false).also { it.setTextColor(R.id.row_title, MUTED) })
             }
             // Gros bouton sur une tablette ou un widget assez haut.
-            if (!compact && size.height >= 260) {
+            if (bigButtons) {
+                views.setViewVisibility(R.id.actions, View.VISIBLE)
                 views.setViewVisibility(R.id.action, View.VISIBLE)
+                views.setTextViewText(R.id.action, if (replenishment != null && size.width < 330) "Contrôle ›" else "Faire le contrôle ›")
                 views.setOnClickPendingIntent(R.id.action, openIntent(context, vehicle.optString("url"), 200_000 + widgetId))
+            }
+            if (replenishment != null) {
+                // Widget bas : petit bouton à côté du nom du véhicule.
+                val button = if (bigButtons) R.id.replenish else R.id.replenish_small
+                if (bigButtons || size.width >= 150) views.setViewVisibility(button, View.VISIBLE)
+                views.setOnClickPendingIntent(button, openIntent(context, replenishment.optString("url"), 400_000 + widgetId))
+            }
+            if (stateShown) {
+                views.setViewVisibility(R.id.replenish_state, View.VISIBLE)
+                views.setTextViewText(R.id.replenish_state, "Réappro : $replenishmentState")
+                views.setTextColor(R.id.replenish_state, if (replenishment?.optString("state") == "ready") OK else TEXT)
             }
         } else {
             views.setTextViewText(R.id.title, if (vehicles.length() == 0) "Aucun véhicule" else "${vehicles.length()} véhicules")
