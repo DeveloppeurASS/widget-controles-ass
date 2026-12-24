@@ -63,6 +63,14 @@ object WidgetConfig {
         return parseCode(uri.getQueryParameter("code"))
     }
 
+    /** Façon d'ouvrir le Portail choisie sur cet appareil. */
+    fun openMode(context: Context): PortalApp.Mode =
+        PortalApp.Mode.entries.firstOrNull { it.name == prefs(context).getString("open_mode", null) } ?: PortalApp.Mode.PAGE
+
+    fun setOpenMode(context: Context, mode: PortalApp.Mode) {
+        prefs(context).edit().putString("open_mode", mode.name).apply()
+    }
+
     /** Véhicule épinglé pour un widget (vide : tous les véhicules du compte). */
     fun vehicle(context: Context, widgetId: Int): String = prefs(context).getString("vehicle_$widgetId", "").orEmpty()
 

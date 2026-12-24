@@ -7,6 +7,7 @@ import android.content.Intent
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
+import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -235,6 +236,7 @@ class SetupActivity : Activity() {
                 title("C'est bon, ton widget fonctionne")
                 add(text("Il se met à jour tout seul. Sur une tablette, agrandis-le pour voir toutes les procédures.", 17f))
                 add(bigButton("Voir l'écran d'accueil") { goHome() }, 24)
+                add(smallButton("Le Portail s'ouvre dans le navigateur ?") { chooseOpening() }, 16)
                 add(smallButton("Déconnecter ce widget") {
                     WidgetConfig.disconnect(this)
                     ControlsWidgetProvider.refreshAll(this)
@@ -278,6 +280,36 @@ class SetupActivity : Activity() {
 
     private fun goHome() {
         startActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    }
+
+    /** Essai sur place des façons d'ouvrir le Portail ; la dernière essayée est gardée. */
+    private fun chooseOpening() {
+        val endpoint = WidgetConfig.connection(this)?.endpoint ?: return
+        val url = Uri.parse(endpoint.removeSuffix("/api/widget/controls") + "/controls")
+        val found = PortalApp.icon(this, url) ?: PortalApp.link(this, url)
+        if (found == null) {
+            android.app.AlertDialog.Builder(this)
+                .setTitle("Application du Portail introuvable")
+                .setMessage("Ouvre le Portail dans le navigateur, puis menu › Installer l'application.")
+                .setPositiveButton("OK", null)
+                .show()
+            return
+        }
+        val names = mapOf(
+            PortalApp.Mode.PAGE to "Essai 1 : l'application, sur la bonne page",
+            PortalApp.Mode.LINK to "Essai 2 : l'application, par son lien",
+            PortalApp.Mode.ICON to "Essai 3 : l'application, sur l'accueil",
+        )
+        val modes = PortalApp.Mode.entries.filter { PortalApp.intentFor(this, url, it) != null }
+        val current = WidgetConfig.openMode(this)
+        android.app.AlertDialog.Builder(this)
+            .setTitle("Garde l'essai qui s'ouvre sans barre d'adresse")
+            .setItems(modes.map { names.getValue(it) + if (it == current) "  ✓" else "" }.toTypedArray()) { _, index ->
+                WidgetConfig.setOpenMode(this, modes[index])
+                PortalApp.open(this, url, modes[index])
+            }
+            .setNegativeButton("Fermer", null)
+            .show()
     }
 
     private fun askForCode() {
